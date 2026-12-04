@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triangle chaos game</title>
+  <style>
+    :root { color-scheme: dark; font: 100%/1.5 system-ui, sans-serif; }
+    body { margin: 0; background: #101820; color: #f4f6f7; }
+    main { max-width: 40rem; margin: auto; padding: 1rem; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    p { margin: 0.4rem 0 0; }
+    svg { display: block; width: 100%; max-width: 632px; margin: auto; }
+    svg text { fill: currentColor; font: 20px system-ui, sans-serif; }
+    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; }
+    output { font-variant-numeric: tabular-nums; }
+    input { width: 100%; min-height: 2rem; margin: 0; accent-color: #93dce0; }
+    input:focus-visible { outline: 2px solid #93dce0; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main id="triangle-midpoint">
+    <h1>Triangle chaos game</h1>
+    <p>Start at a random point inside the triangle. Pick a vertex at random,
+      plot the midpoint, and repeat from that new point.</p>
+    <svg viewBox="0 0 632 561" role="img" aria-label="Equilateral triangle"></svg>
+    <div class="controls">
+      <label for="point-slider">Plotted points</label>
+      <output id="point-count" for="point-slider" aria-live="polite" aria-atomic="true"></output>
+      <input id="point-slider" type="range" min="0" max="10000" value="100" step="1"
+             aria-describedby="sampling-note">
+    </div>
+    <p id="sampling-note">The count includes the starting point. Each slider change draws a fresh sample.</p>
+    <noscript>Enable JavaScript to draw the triangle and use the slider.</noscript>
+  </main>
+  <script>
+    (() => {
+      const root = document.getElementById('triangle-midpoint');
+      const svg = root.querySelector('svg');
+      const slider = root.querySelector('#point-slider');
+      const output = root.querySelector('#point-count');
+      const altitude = Math.sqrt(3) / 2;
+      const vertices = [[0.5, altitude], [0, 0], [1, 0]];
+      const names = ['A', 'B', 'C'];
+
+      function buildPoints(count) {
+        if (count === 0) return [];
+        let a = Math.random();
+        let b = Math.random();
+        if (a + b > 1) {
+          a = 1 - a;
+          b = 1 - b;
+        }
+        const c = 1 - a - b;
+        const start = vertices[0].map((_, k) =>
+          a * vertices[0][k] + b * vertices[1][k] + c * vertices[2][k]);
+        const points = [start];
+        while (points.length < count) {
+          const vertex = vertices[Math.floor(Math.random() * 3)];
+          const previous = points[points.length - 1];
+          points.push(previous.map((x, k) => (x + vertex[k]) / 2));
+        }
+        return points;
+      }
+
+      function xy([x, y]) {
+        return [36 + x * 560, 36 + (altitude - y) * 560];
+      }
+
+      function add(tag, attrs, text) {
+        const element = document.createElementNS(svg.namespaceURI, tag);
+        for (const [name, value] of Object.entries(attrs)) {
+          element.setAttribute(name, value);
+        }
+        if (text) element.textContent = text;
+        svg.appendChild(element);
+      }
+
+      function draw() {
+        const count = Number(slider.value);
+        const unit = count === 1 ? 'point' : 'points';
+        svg.replaceChildren();
+        const corners = vertices.map(xy);
+        add('polygon', {points: corners.map(p => p.join(',')).join(' '),
+          fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5});
+        corners.forEach(([x, y], i) => {
+          add('circle', {cx: x, cy: y, r: 2.5, fill: 'currentColor'});
+          add('text', {x, y: y + (i === 0 ? -15 : 24), 'text-anchor': 'middle'}, names[i]);
+        });
+        for (const point of buildPoints(count)) {
+          const [cx, cy] = xy(point);
+          add('circle', {class: 'sample', cx, cy, r: 1.8, fill: 'currentColor'});
+        }
+        output.textContent = count + ' ' + unit;
+        svg.setAttribute('aria-label',
+          'Equilateral triangle with vertices A, B and C and ' + count + ' plotted ' + unit + '.');
+      }
+
+      slider.addEventListener('input', draw);
+      draw();
+    })();
+  </script>
+</body>
+</html>

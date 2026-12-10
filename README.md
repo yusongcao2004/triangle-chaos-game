@@ -1,5 +1,7 @@
 # Triangle chaos game
 
+English · [简体中文](README.zh-CN.md) · [Deutsch](README.de.md)
+
 I start with a random point inside a triangle, pick one of its three vertices at random, and plot the midpoint between them. I repeat the same step from each new point. After enough steps, a pattern of triangular gaps appears.
 
 ## Open it offline
